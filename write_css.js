@@ -1,0 +1,20 @@
+var fs=require('fs');
+var css=fs.readFileSync('css/style.css','utf8');
+if(css.indexOf('perm-weather-context')>-1){console.log('skip');process.exit(0);}
+var a='\n/* WEATHER PERMISSION CONTEXT */\n';
+a+='.perm-weather-context{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:12px 16px;margin:12px 0;backdrop-filter:blur(6px)}\n';
+a+='.perm-weather-row{display:flex;align-items:center;gap:10px;font-size:0.95rem}\n';
+a+='.perm-weather-icon{font-size:1.5rem}\n';
+a+='.perm-weather-info{color:rgba(255,255,255,0.9);font-weight:500}\n';
+a+='.perm-recommendation{margin-top:8px;padding:6px 12px;border-radius:8px;font-size:0.85rem;font-weight:600;text-align:center}\n';
+a+='.perm-recommendation.recommend-yes{background:linear-gradient(135deg,rgba(0,255,136,0.15),rgba(0,200,100,0.1));color:#00ff88;border:1px solid rgba(0,255,136,0.25)}\n';
+a+='.perm-recommendation.recommend-no{background:linear-gradient(135deg,rgba(255,170,50,0.15),rgba(255,120,30,0.1));color:#ffaa33;border:1px solid rgba(255,170,50,0.25)}\n';
+a+='.perm-recommendation.recommend-neutral{background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.7);border:1px solid rgba(255,255,255,0.1)}\n';
+a+='/* VOICE HINT BADGE */\n';
+a+='.perm-voice-hint{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;margin:12px 0;border-radius:24px;background:linear-gradient(135deg,rgba(99,102,241,0.2),rgba(139,92,246,0.15));border:1px solid rgba(139,92,246,0.3);color:#c4b5fd;font-size:0.85rem;font-weight:600;position:relative;overflow:hidden}\n';
+a+='.perm-voice-hint i{color:#a78bfa;font-size:1rem;animation:permMicPulse 1.5s ease-in-out infinite}\n';
+a+='.perm-voice-pulse{position:absolute;width:100%;height:100%;border-radius:24px;background:rgba(139,92,246,0.1);animation:permVoicePulse 2s ease-in-out infinite;pointer-events:none}\n';
+a+='@keyframes permMicPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}\n';
+a+='@keyframes permVoicePulse{0%,100%{opacity:0;transform:scale(0.95)}50%{opacity:1;transform:scale(1.02)}}\n';
+fs.writeFileSync('css/style.css',css+a,'utf8');
+console.log('CSS OK');

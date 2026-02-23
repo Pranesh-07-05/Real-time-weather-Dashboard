@@ -1,0 +1,45 @@
+﻿var fs = require('fs');
+var q = String.fromCharCode(34);
+
+// Build voiceEngine.js content line by line
+var L = [];
+L.push('// voiceEngine.js - Multi-language Voice Assistant with Permission Listening');
+L.push('window.VoiceEngine = (function() {');
+L.push('  var recognition = null;');
+L.push('  var isListening = false;');
+L.push('  var _permissionMode = false;');
+L.push('  var _permissionCallback = null;');
+L.push('');
+L.push('  var LANG_MAP = {');
+L.push('    english:'+q+'en'+q+',spanish:'+q+'es'+q+',espanol:'+q+'es'+q+',french:'+q+'fr'+q+',francais:'+q+'fr'+q+',');
+L.push('    german:'+q+'de'+q+',deutsch:'+q+'de'+q+',portuguese:'+q+'pt'+q+',hindi:'+q+'hi'+q+',tamil:'+q+'ta'+q+',');
+L.push('    telugu:'+q+'te'+q+',bengali:'+q+'bn'+q+',arabic:'+q+'ar'+q+',chinese:'+q+'zh'+q+',mandarin:'+q+'zh'+q+',');
+L.push('    japanese:'+q+'ja'+q+',korean:'+q+'ko'+q+',russian:'+q+'ru'+q+',italian:'+q+'it'+q+',turkish:'+q+'tr'+q+'');
+L.push('  };');
+L.push('');
+L.push('  var LANG_NAMES = {');
+L.push('    en:'+q+'English'+q+', es:'+q+'Espa\\u00f1ol'+q+', fr:'+q+'Fran\\u00e7ais'+q+', de:'+q+'Deutsch'+q+',');
+L.push('    pt:'+q+'Portugu\\u00eas'+q+', hi:'+q+'\\u0939\\u093f\\u0902\\u0926\\u0940'+q+', ta:'+q+'\\u0ba4\\u0bae\\u0bbf\\u0bb4\\u0bcd'+q+',');
+L.push('    te:'+q+'\\u0c24\\u0c46\\u0c32\\u0c41\\u0c17\\u0c41'+q+', bn:'+q+'\\u09ac\\u09be\\u0982\\u09b2\\u09be'+q+',');
+L.push('    ar:'+q+'\\u0627\\u0644\\u0639\\u0631\\u0628\\u064a\\u0629'+q+', zh:'+q+'\\u4e2d\\u6587'+q+', ja:'+q+'\\u65e5\\u672c\\u8a9e'+q+',');
+L.push('    ko:'+q+'\\ud55c\\uad6d\\uc5b4'+q+', ru:'+q+'\\u0420\\u0443\\u0441\\u0441\\u043a\\u0438\\u0439'+q+',');
+L.push('    it:'+q+'Italiano'+q+', tr:'+q+'T\\u00fcrk\\u00e7e'+q+'');
+L.push('  };');
+L.push('');
+L.push('  var LOCALE_MAP = {');
+L.push('    en:'+q+'en-US'+q+',es:'+q+'es-ES'+q+',fr:'+q+'fr-FR'+q+',de:'+q+'de-DE'+q+',pt:'+q+'pt-BR'+q+',');
+L.push('    hi:'+q+'hi-IN'+q+',ta:'+q+'ta-IN'+q+',te:'+q+'te-IN'+q+',bn:'+q+'bn-IN'+q+',ar:'+q+'ar-SA'+q+',');
+L.push('    zh:'+q+'zh-CN'+q+',ja:'+q+'ja-JP'+q+',ko:'+q+'ko-KR'+q+',ru:'+q+'ru-RU'+q+',it:'+q+'it-IT'+q+',tr:'+q+'tr-TR'+q+'');
+L.push('  };');
+L.push('');
+L.push('  var TA = {');
+L.push('    weather:'+q+'\\u0bb5\\u0bbe\\u0ba9\\u0bbf\\u0bb2\\u0bc8'+q+', searching:'+q+'\\u0bb5\\u0bbe\\u0ba9\\u0bbf\\u0bb2\\u0bc8 \\u0ba4\\u0b95\\u0bb5\\u0bb2\\u0bcd \\u0ba4\\u0bc7\\u0b9f\\u0bc1\\u0b95\\u0bbf\\u0bb1\\u0bc7\\u0ba9\\u0bcd...'+q+',');
+L.push('    foundLoc:'+q+'\\u0b89\\u0b99\\u0bcd\\u0b95\\u0bb3\\u0bcd \\u0b87\\u0b9f\\u0ba4\\u0bcd\\u0ba4\\u0bc8\\u0b95\\u0bcd \\u0b95\\u0ba3\\u0bcd\\u0b9f\\u0bb1\\u0bbf\\u0b95\\u0bbf\\u0bb1\\u0bc7\\u0ba9\\u0bcd'+q+', turnOn:'+q+'\\u0b87\\u0baf\\u0b95\\u0bcd\\u0b95\\u0baa\\u0bcd\\u0baa\\u0b9f\\u0bc1\\u0b95\\u0bbf\\u0bb1\\u0ba4\\u0bc1'+q+', turnOff:'+q+'\\u0ba8\\u0bbf\\u0bb1\\u0bc1\\u0ba4\\u0bcd\\u0ba4\\u0baa\\u0bcd\\u0baa\\u0b9f\\u0bc1\\u0b95\\u0bbf\\u0bb1\\u0ba4\\u0bc1'+q+',');
+L.push('    langChange:'+q+'\\u0bae\\u0bca\\u0bb4\\u0bbf \\u0bae\\u0bbe\\u0bb1\\u0bcd\\u0bb1\\u0bc1\\u0b95\\u0bbf\\u0bb1\\u0bc7\\u0ba9\\u0bcd'+q+', demo:'+q+'\\u0b9f\\u0bc6\\u0bae\\u0bcb \\u0ba4\\u0b95\\u0bb5\\u0bb2\\u0bcd \\u0b8f\\u0bb1\\u0bcd\\u0bb1\\u0bc1\\u0b95\\u0bbf\\u0bb1\\u0bc7\\u0ba9\\u0bcd'+q+',');
+L.push('    noUnderstand:'+q+'\\u0bae\\u0ba9\\u0bcd\\u0ba9\\u0bbf\\u0b95\\u0bcd\\u0b95\\u0bb5\\u0bc1\\u0bae\\u0bcd, \\u0baa\\u0bc1\\u0bb0\\u0bbf\\u0baf\\u0bb5\\u0bbf\\u0bb2\\u0bcd\\u0bb2\\u0bc8. \\u0bae\\u0bc0\\u0ba3\\u0bcd\\u0b9f\\u0bc1\\u0bae\\u0bcd \\u0b9a\\u0bca\\u0bb2\\u0bcd\\u0bb2\\u0bc1\\u0b99\\u0bcd\\u0b95\\u0bb3\\u0bcd.'+q+', noUnderstandToast:'+q+'\\u0baa\\u0bc1\\u0bb0\\u0bbf\\u0baf\\u0bb5\\u0bbf\\u0bb2\\u0bcd\\u0bb2\\u0bc8. \\u0bae\\u0bc0\\u0ba3\\u0bcd\\u0b9f\\u0bc1\\u0bae\\u0bcd \\u0b9a\\u0bca\\u0bb2\\u0bcd\\u0bb2\\u0bc1\\u0b99\\u0bcd\\u0b95\\u0bb3\\u0bcd.'+q+',');
+L.push('    curWeatherNo:'+q+'\\u0bae\\u0bc1\\u0ba4\\u0bb2\\u0bbf\\u0bb2\\u0bcd \\u0b92\\u0bb0\\u0bc1 \\u0ba8\\u0b95\\u0bb0\\u0ba4\\u0bcd\\u0ba4\\u0bc8\\u0ba4\\u0bcd \\u0ba4\\u0bc7\\u0b9f\\u0bc1\\u0b99\\u0bcd\\u0b95\\u0bb3\\u0bcd'+q+', listen:'+q+'\\u0b95\\u0bc7\\u0b9f\\u0bcd\\u0b95\\u0bbf\\u0bb1\\u0bc7\\u0ba9\\u0bcd. \\u0b95\\u0b9f\\u0bcd\\u0b9f\\u0bb3\\u0bc8 \\u0b9a\\u0bca\\u0bb2\\u0bcd\\u0bb2\\u0bc1\\u0b99\\u0bcd\\u0b95\\u0bb3\\u0bcd.'+q+',');
+L.push('    english:'+q+'\\u0b86\\u0b99\\u0bcd\\u0b95\\u0bbf\\u0bb2\\u0bae\\u0bcd'+q+', tamil:'+q+'\\u0ba4\\u0bae\\u0bbf\\u0bb4\\u0bcd'+q+', hindi:'+q+'\\u0b87\\u0ba8\\u0bcd\\u0ba4\\u0bbf'+q+'');
+L.push('  };');
+
+fs.writeFileSync('write_voice_part1.js', L.join('\n'), 'utf8');
+console.log('Part 1 written');

@@ -1,0 +1,3 @@
+﻿ = [System.IO.File]::ReadAllText('index.html')
+ = '        <div class=perm-question id=perm-question>Turn on this device?</div>' + [char]10 + '        <div class=perm-sub id=perm-sub>This action will change the device state.</div>' + [char]10 + '        <div class=perm-btns>' + [char]10 + '          <button class=btn-deny id=perm-deny-btn>&#10005; Deny</button>' + [char]10 + '          <button class=btn-allow id=perm-allow-btn>&#10003; Allow</button>' + [char]10 + '        </div>'
+if (.Contains()) { Write-Host 'Found old block'; } else { Write-Host 'NOT found - trying CRLF';  = .Replace([char]10, [char]13+[char]10); if (.Contains()) { Write-Host 'Found with CRLF'; } else { Write-Host 'ERROR not found'; }  }

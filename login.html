@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WeatherSphere — Login</title>
+  <meta name="description" content="Sign in to WeatherSphere, your AI-powered smart weather dashboard." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin />
+  <link rel="stylesheet" href="css/login.css" />
+</head>
+<body>
+  <!-- ANIMATED BACKGROUND -->
+  <div class="bg-canvas">
+    <canvas id="particle-canvas"></canvas>
+    <div class="bg-overlay"></div>
+  </div>
+
+  <!-- FLOATING WEATHER ICONS -->
+  <div class="floating-icons" aria-hidden="true">
+    <span class="float-icon fi-1">🌤️</span>
+    <span class="float-icon fi-2">⛈️</span>
+    <span class="float-icon fi-3">🌈</span>
+    <span class="float-icon fi-4">❄️</span>
+    <span class="float-icon fi-5">🌊</span>
+    <span class="float-icon fi-6">🔥</span>
+    <span class="float-icon fi-7">🌙</span>
+    <span class="float-icon fi-8">☁️</span>
+  </div>
+
+  <!-- LOGIN CONTAINER -->
+  <main class="login-main">
+    <div class="login-card glass-card">
+
+      <!-- BRAND -->
+      <div class="login-brand">
+        <div class="brand-orb">🌐</div>
+        <div class="brand-text">
+          <span class="brand-name">WeatherSphere</span>
+          <span class="brand-tagline">AI-Powered Dashboard</span>
+        </div>
+      </div>
+
+      <h1 class="login-heading">Welcome Back</h1>
+      <p class="login-subtext">Sign in to access your personalized weather dashboard</p>
+
+      <!-- ERROR MESSAGE -->
+      <div id="login-error" class="login-error hidden">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <span id="login-error-text">Invalid credentials</span>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form id="login-form" class="login-form" autocomplete="on">
+        <div class="form-group">
+          <label class="form-label" for="login-email">
+            <i class="fa-solid fa-envelope"></i> Email
+          </label>
+          <input type="email" id="login-email" class="glass-input" placeholder="you@example.com" autocomplete="email" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="login-password">
+            <i class="fa-solid fa-lock"></i> Password
+          </label>
+          <div class="password-wrap">
+            <input type="password" id="login-password" class="glass-input" placeholder="Enter your password" autocomplete="current-password" required minlength="6" />
+            <button type="button" class="password-toggle" id="password-toggle" aria-label="Show password">
+              <i class="fa-solid fa-eye" id="eye-icon"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-extras">
+          <label class="remember-me">
+            <input type="checkbox" id="remember-me" />
+            <span class="checkbox-custom"></span>
+            Remember me
+          </label>
+          <a href="#" class="forgot-link" id="forgot-link">Forgot password?</a>
+        </div>
+
+        <button type="submit" class="btn-login" id="login-btn">
+          <span class="btn-text">Sign In</span>
+          <span class="btn-loader hidden" id="login-loader">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+          </span>
+          <i class="fa-solid fa-arrow-right btn-arrow"></i>
+        </button>
+      </form>
+
+      <!-- DIVIDER -->
+      <div class="login-divider"><span>or continue with</span></div>
+
+      <!-- SOCIAL LOGIN -->
+      <div class="social-row">
+        <button class="social-btn" id="google-login" type="button" title="Sign in with Google">
+          <i class="fa-brands fa-google"></i>
+        </button>
+        <button class="social-btn" id="github-login" type="button" title="Sign in with GitHub">
+          <i class="fa-brands fa-github"></i>
+        </button>
+        <button class="social-btn" id="apple-login" type="button" title="Sign in with Apple">
+          <i class="fa-brands fa-apple"></i>
+        </button>
+      </div>
+
+      <!-- SIGN UP LINK -->
+      <p class="signup-prompt">
+        Don’t have an account? <a href="#" class="signup-link" id="signup-link">Create one</a>
+      </p>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="login-footer">
+      <span>© 2026 WeatherSphere</span>
+      <span class="footer-sep">·</span>
+      <a href="#">Privacy</a>
+      <span class="footer-sep">·</span>
+      <a href="#">Terms</a>
+    </div>
+  </main>
+
+  <script src="js/loginAuth.js"></script>
+</body>
+</html>

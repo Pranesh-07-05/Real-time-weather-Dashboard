@@ -1,0 +1,390 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arise Weather - Smart Weather Dashboard</title>
+  <meta name="description" content="AI-powered weather dashboard with map, smart devices, playlists, voice, and multilingual support." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@300;400;500;600;700&family=Noto+Sans+Devanagari:wght@300;400;500;600;700&display=swap" rel="stylesheet" crossorigin />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin />
+  <link rel="stylesheet" href="css/style.css" />
+  <script>
+    window.onerror = function(msg, src, line, col, err) {
+      console.error('[Arise Weather Error]', msg, 'at', src, line + ':' + col);
+    };
+    function openSettings() {
+      var modal = document.getElementById('settings-modal');
+      if (modal) modal.classList.remove('hidden');
+      var inp = document.getElementById('api-key-input');
+      if (inp) inp.value = localStorage.getItem('ws_api_key') || '';
+      var unit = localStorage.getItem('ws_unit') || 'metric';
+      var btnC = document.getElementById('unit-c');
+      var btnF = document.getElementById('unit-f');
+      if (unit === 'imperial' && btnF && btnC) { btnF.classList.add('active'); btnC.classList.remove('active'); }
+    }
+    function closeModal(id) {
+      var el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+  </script>
+</head>
+<body class="theme-default">
+  <div id="bg-canvas" class="bg-canvas">
+    <canvas id="particle-canvas"></canvas>
+    <div class="bg-overlay"></div>
+  </div>
+
+  <!-- LOCATION SPLASH -->
+  <div id="location-splash" class="location-splash hidden">
+    <div class="splash-inner">
+      <div class="splash-icon">&#128205;</div>
+      <div class="splash-text">
+        <div class="splash-title">Your Location</div>
+        <div class="splash-city" id="splash-city">Detecting...</div>
+      </div>
+      <button class="splash-load-btn" id="splash-load-btn">Load Weather</button>
+      <button class="splash-close" onclick="document.getElementById('location-splash').classList.add('hidden')">&#10005;</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settings-modal" class="modal-overlay hidden">
+    <div class="modal glass-card">
+      <div class="modal-header">
+        <h2><i class="fa-solid fa-gear"></i> Settings</h2>
+        <button class="btn-icon" onclick="closeModal('settings-modal')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <label class="form-label">OpenWeatherMap API Key</label>
+        <div class="input-row">
+          <input type="text" id="api-key-input" class="glass-input" placeholder="Paste your key from openweathermap.org/api" />
+          <button id="save-key-btn" class="btn-primary" onclick="
+            var k = document.getElementById('api-key-input').value.trim();
+            localStorage.setItem('ws_api_key', k);
+            if(window.AppState) AppState.apiKey = k;
+            if(window.showToast) showToast('API key saved!', 'success');
+            else alert('API key saved!');
+            closeModal('settings-modal');
+          ">Save</button>
+        </div>
+        <p class="form-hint">Free key at <a href="https://openweathermap.org/api" target="_blank" rel="noopener">openweathermap.org/api</a></p>
+        <div class="form-divider"></div>
+        <label class="form-label">Temperature Unit</label>
+        <div class="unit-toggle">
+          <button class="unit-btn active" id="unit-c" onclick="localStorage.setItem('ws_unit','metric');if(window.AppState)AppState.unit='metric';document.getElementById('unit-c').classList.add('active');document.getElementById('unit-f').classList.remove('active');">Celsius (&#176;C)</button>
+          <button class="unit-btn" id="unit-f" onclick="localStorage.setItem('ws_unit','imperial');if(window.AppState)AppState.unit='imperial';document.getElementById('unit-f').classList.add('active');document.getElementById('unit-c').classList.remove('active');">Fahrenheit (&#176;F)</button>
+        </div>
+        <div class="form-divider"></div>
+        <label class="form-label">No API key? Try demo data</label>
+        <div class="input-row" style="align-items:center;">
+          <span class="form-hint">Loads Chennai weather sample</span>
+          <button id="demo-btn" class="btn-secondary" onclick="closeModal('settings-modal'); if(window.WeatherEngine) WeatherEngine.loadDemo();">Load Demo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD DEVICE MODAL -->
+  <div id="device-modal" class="modal-overlay hidden">
+    <div class="modal glass-card">
+      <div class="modal-header">
+        <h2><i class="fa-solid fa-plug"></i> Add Smart Device</h2>
+        <button class="btn-icon" onclick="closeModal('device-modal')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <label class="form-label">Device Name</label>
+        <input type="text" id="device-name-input" class="glass-input" placeholder="e.g. Living Room AC" />
+        <label class="form-label" style="margin-top:1rem;">Device Type</label>
+        <select id="device-type-input" class="glass-input">
+          <option value="ac">&#10052; Air Conditioner</option>
+          <option value="fan">&#127744; Fan</option>
+          <option value="window">&#129695; Window</option>
+          <option value="heater">&#128293; Heater</option>
+          <option value="light">&#128161; Smart Light</option>
+          <option value="purifier">&#128168; Air Purifier</option>
+          <option value="humidifier">&#128167; Humidifier</option>
+        </select>
+        <button id="save-device-btn" class="btn-primary" style="margin-top:1.5rem;width:100%;"><i class="fa-solid fa-plus"></i> Add Device</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEVICE PERMISSION MODAL -->
+  <div id="device-permission-modal" class="modal-overlay hidden">
+    <div class="modal modal-sm glass-card">
+      <div class="modal-header">
+        <h2><i class="fa-solid fa-shield-halved"></i> <span id="perm-title">Device Control</span></h2>
+        <button class="btn-icon" onclick="closeModal('device-permission-modal')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body perm-body">
+        <div class="perm-device-icon" id="perm-device-icon">&#128268;</div>
+        <div class="perm-question" id="perm-question">Turn on this device?</div>
+
+        <!-- Weather context block -->
+        <div class="perm-weather-context hidden" id="perm-weather-context">
+          <div class="perm-weather-row">
+            <span class="perm-weather-icon" id="perm-weather-icon">&#127777;</span>
+            <span class="perm-weather-info" id="perm-weather-info">-</span>
+          </div>
+          <div class="perm-recommendation" id="perm-recommendation"></div>
+        </div>
+
+        <div class="perm-sub" id="perm-sub">This action will change the device state.</div>
+
+        <!-- Voice hint badge -->
+        <div class="perm-voice-hint hidden" id="perm-voice-hint">
+          <span class="perm-voice-pulse"></span>
+          <i class="fa-solid fa-microphone"></i>
+          <span id="perm-voice-hint-text">Say YES or NO</span>
+        </div>
+
+        <div class="perm-btns">
+          <button class="btn-deny" id="perm-deny-btn">&#10005; Deny</button>
+          <button class="btn-allow" id="perm-allow-btn">&#10003; Allow</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP NAV -->
+  <nav class="topnav glass-nav" id="topnav">
+    <div class="nav-brand">
+      <div class="brand-orb">&#127760;</div>
+      <div class="brand-text">
+        <span class="brand-name">Arise Weather</span>
+        <span class="brand-tagline" data-i18n="tagline">AI-Powered Dashboard</span>
+      </div>
+    </div>
+    <div class="search-wrap" id="search-wrap">
+      <i class="fa-solid fa-magnifying-glass search-icon-pre"></i>
+      <input type="text" id="city-search" class="search-input" placeholder="Search city..." autocomplete="off" />
+      <button id="search-btn" class="search-btn"><i class="fa-solid fa-arrow-right"></i></button>
+      <div id="search-history" class="search-history hidden"></div>
+    </div>
+    <div class="nav-right">
+      <div class="voice-indicator hidden" id="nav-voice-indicator">
+        <div class="voice-dot"></div><span id="nav-voice-text">Listening...</span>
+      </div>
+      <button class="btn-icon nav-icon-btn" id="location-btn" title="Use My Location">
+        <i class="fa-solid fa-location-crosshairs"></i>
+      </button>
+      <select id="language-select" class="glass-select">
+        <option value="en">&#127482;&#127480; EN</option>
+        <option value="es">&#127466;&#127480; ES</option>
+        <option value="fr">&#127467;&#127479; FR</option>
+        <option value="de">&#127465;&#127466; DE</option>
+        <option value="pt">&#127463;&#127479; PT</option>
+        <option value="hi">&#127470;&#127475; HI</option>
+        <option value="ta">&#127470;&#127475; TA</option>
+        <option value="te">&#127470;&#127475; TE</option>
+        <option value="bn">&#127463;&#127465; BN</option>
+        <option value="ar">&#127480;&#127462; AR</option>
+        <option value="zh">&#127464;&#127475; ZH</option>
+        <option value="ja">&#127471;&#127477; JA</option>
+        <option value="ko">&#127472;&#127479; KO</option>
+        <option value="ru">&#127479;&#127482; RU</option>
+        <option value="it">&#127470;&#127481; IT</option>
+        <option value="tr">&#127481;&#127479; TR</option>
+      </select>
+      <button class="btn-icon nav-icon-btn" id="settings-btn" title="Settings" onclick="openSettings()">
+        <i class="fa-solid fa-gear"></i>
+      </button>
+      <button class="btn-icon mobile-menu-btn" id="mobile-search-toggle" title="Search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MOBILE SEARCH BAR -->
+  <div class="mobile-search-bar hidden" id="mobile-search-bar">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <input type="text" id="city-search-mobile" class="search-input" placeholder="Search city..." autocomplete="off" />
+    <button id="search-btn-mobile" class="search-btn"><i class="fa-solid fa-arrow-right"></i></button>
+    <div id="search-history-mobile" class="search-history hidden"></div>
+  </div>
+
+  <!-- MAIN LAYOUT -->
+  <main class="main-layout" id="main-layout">
+
+    <!-- LEFT PANEL -->
+    <aside class="panel panel-left" id="panel-left" data-panel="weather">
+      <div class="glass-card weather-card" id="weather-card">
+        <div id="weather-loading" class="card-empty">
+          <div class="empty-icon">&#128269;</div>
+          <p data-i18n="searchPrompt">Search a city to get weather</p>
+          <button class="btn-secondary" id="demo-quick-btn" onclick="if(window.WeatherEngine) WeatherEngine.loadDemo(); else alert('Page still loading, wait a moment');">Try Demo</button>
+        </div>
+        <div id="weather-content" class="hidden">
+          <div class="wc-top">
+            <div class="wc-location">
+              <div class="wc-city" id="wc-city">-</div>
+              <div class="wc-country" id="wc-country">-</div>
+              <div class="wc-date" id="wc-date">-</div>
+            </div>
+            <div class="wc-icon-wrap">
+              <div class="wc-icon" id="wc-icon">&#127780;&#65039;</div>
+              <div class="wc-desc" id="wc-desc">-</div>
+            </div>
+          </div>
+          <div class="wc-temp-row">
+            <div class="wc-temp" id="wc-temp">-</div>
+            <div class="wc-feels"><span data-i18n="feelsLike">Feels like</span> <strong id="wc-feels">-</strong></div>
+          </div>
+          <div class="wc-stats-grid">
+            <div class="stat-chip"><i class="fa-solid fa-droplet stat-ico humid-ico"></i><div><span id="wc-humidity">-</span><br/><small data-i18n="humidity">Humidity</small></div></div>
+            <div class="stat-chip"><i class="fa-solid fa-wind stat-ico wind-ico"></i><div><span id="wc-wind">-</span><br/><small data-i18n="wind">Wind</small></div></div>
+            <div class="stat-chip"><i class="fa-solid fa-eye stat-ico vis-ico"></i><div><span id="wc-visibility">-</span><br/><small data-i18n="visibility">Visibility</small></div></div>
+            <div class="stat-chip"><i class="fa-solid fa-gauge stat-ico pres-ico"></i><div><span id="wc-pressure">-</span><br/><small data-i18n="pressure">Pressure</small></div></div>
+          </div>
+          <div class="forecast-strip" id="forecast-strip"></div>
+        </div>
+      </div>
+
+      <div class="glass-card sun-card hidden" id="sun-card">
+        <div class="card-hdr"><h3 class="card-title"><span class="card-ico">&#9728;&#65039;</span> <span data-i18n="sunTimes">Sun Times</span></h3></div>
+        <div class="sun-body">
+          <div class="sun-info">
+            <div class="sun-item"><i class="fa-solid fa-arrow-up sun-rise-ico"></i><div><div class="sun-label" data-i18n="sunrise">Sunrise</div><div class="sun-time" id="sunrise-time">-</div></div></div>
+            <div class="sun-arc-container">
+              <svg viewBox="0 0 200 110" class="sun-arc-svg">
+                <path d="M 10 100 Q 100 10 190 100" fill="none" stroke="rgba(255,200,50,0.2)" stroke-width="3"/>
+                <path id="sun-arc-progress" d="M 10 100 Q 100 10 190 100" fill="none" stroke="url(#sunGrad)" stroke-width="3" stroke-dasharray="260" stroke-dashoffset="260"/>
+                <defs><linearGradient id="sunGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" style="stop-color:#FF6B35"/><stop offset="100%" style="stop-color:#FFD700"/></linearGradient></defs>
+                <circle id="sun-position" cx="10" cy="100" r="7" fill="#FFD700" style="filter:drop-shadow(0 0 6px #FFD700)"/>
+              </svg>
+            </div>
+            <div class="sun-item"><i class="fa-solid fa-arrow-down sun-set-ico"></i><div><div class="sun-label" data-i18n="sunset">Sunset</div><div class="sun-time" id="sunset-time">-</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card advice-card" id="advice-card">
+        <div class="card-hdr"><h3 class="card-title"><span class="card-ico">&#129504;</span> <span data-i18n="aiAdvice">AI Advice</span></h3></div>
+        <div id="advice-list" class="advice-list"><div class="card-empty-sm" data-i18n="advicePlaceholder">Weather advice will appear here...</div></div>
+      </div>
+
+      <div class="glass-card aqi-card hidden" id="aqi-card">
+        <div class="card-hdr"><h3 class="card-title"><span class="card-ico">&#128168;</span> <span data-i18n="airQuality">Air Quality</span></h3></div>
+        <div class="aqi-body" id="aqi-body">
+          <div class="aqi-gauge-wrap">
+            <svg viewBox="0 0 120 70" class="aqi-gauge-svg">
+              <path d="M 10 65 A 50 50 0 0 1 110 65" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="12" stroke-linecap="round"/>
+              <path id="aqi-arc" d="M 10 65 A 50 50 0 0 1 110 65" fill="none" stroke="#00ff88" stroke-width="12" stroke-linecap="round" stroke-dasharray="157" stroke-dashoffset="157"/>
+            </svg>
+            <div class="aqi-center"><div class="aqi-value" id="aqi-value">-</div><div class="aqi-index">AQI</div></div>
+          </div>
+          <div class="aqi-label" id="aqi-label">-</div>
+          <div class="aqi-pills" id="aqi-pills"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER PANEL -->
+    <section class="panel panel-center" id="panel-center" data-panel="map">
+      <div class="glass-card map-card">
+        <div class="card-hdr">
+          <h3 class="card-title"><span class="card-ico">&#128506;&#65039;</span> <span data-i18n="interactiveMap">Interactive Map</span></h3>
+          <div class="card-actions">
+            <button class="btn-sm" id="map-wind-btn"><i class="fa-solid fa-wind"></i> Wind</button>
+            <button class="btn-sm" id="map-locate-btn"><i class="fa-solid fa-location-crosshairs"></i></button>
+          </div>
+        </div>
+        <div id="map" class="map-container"></div>
+      </div>
+      <div class="glass-card forecast-card" id="forecast-card">
+        <div class="card-hdr"><h3 class="card-title"><span class="card-ico">&#128200;</span> <span data-i18n="forecast">5-Day Forecast</span></h3></div>
+        <div id="forecast-chart" class="forecast-chart"><div class="card-empty-sm" data-i18n="forecastPlaceholder">Forecast appears after search</div></div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL -->
+    <aside class="panel panel-right" id="panel-right" data-panel="devices">
+      <div class="glass-card devices-card">
+        <div class="card-hdr">
+          <h3 class="card-title"><span class="card-ico">&#128268;</span> <span data-i18n="smartDevices">Smart Devices</span></h3>
+          <button class="btn-sm" id="add-device-btn" onclick="document.getElementById('device-modal').classList.remove('hidden')">
+            <i class="fa-solid fa-plus"></i> <span data-i18n="add">Add</span>
+          </button>
+        </div>
+        <div id="suggestion-bar" class="suggestion-bar hidden"><i class="fa-solid fa-bolt-lightning"></i><span id="suggestion-text"></span></div>
+        <div id="device-list" class="device-list"><div class="card-empty-sm" data-i18n="devicePlaceholder">No devices yet - add one!</div></div>
+      </div>
+
+      <div class="glass-card playlist-card" id="playlist-card" data-panel="more">
+        <div class="card-hdr">
+          <h3 class="card-title"><span class="card-ico">&#127925;</span> <span data-i18n="moodPlaylist">Mood Playlist</span></h3>
+          <div class="mood-badge" id="mood-badge">-</div>
+        </div>
+        <div class="playlist-body" id="playlist-body">
+          <div class="mood-visualizer" id="mood-visualizer">
+            <div class="mood-ring r1"></div><div class="mood-ring r2"></div><div class="mood-ring r3"></div>
+            <div class="mood-emoji" id="mood-emoji">&#127925;</div>
+          </div>
+          <div id="spotify-embed" class="spotify-embed"><div class="card-empty-sm" data-i18n="playlistPlaceholder">Playlist loads based on weather mood</div></div>
+        </div>
+      </div>
+
+      <div class="glass-card voice-panel">
+        <div class="card-hdr">
+          <h3 class="card-title"><span class="card-ico">&#127897;&#65039;</span> <span data-i18n="voiceAssistant">Voice Assistant</span></h3>
+          <div class="voice-status-badge" id="voice-status-badge">Off</div>
+        </div>
+        <div class="voice-lang-row">
+          <span class="voice-lang-label">&#127760; Speaking in:</span>
+          <span class="voice-lang-current" id="voice-lang-current">English</span>
+        </div>
+        <div class="voice-commands-list">
+          <div class="voice-cmd"><i class="fa-solid fa-cloud-sun"></i> "weather in [city]"</div>
+          <div class="voice-cmd"><i class="fa-solid fa-globe"></i> "switch to [language]"</div>
+          <div class="voice-cmd"><i class="fa-solid fa-power-off"></i> "turn on/off [device]"</div>
+          <div class="voice-cmd"><i class="fa-solid fa-location-dot"></i> "my location"</div>
+        </div>
+        <div id="voice-transcript" class="voice-transcript hidden">
+          <i class="fa-solid fa-quote-left"></i><span id="voice-transcript-text">-</span>
+        </div>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- VOICE FAB (desktop) -->
+  <div class="voice-fab" id="voice-fab">
+    <div class="fab-rings">
+      <div class="fab-ring ring1"></div>
+      <div class="fab-ring ring2"></div>
+    </div>
+    <button class="fab-btn" id="voice-btn" title="Voice Assistant">
+      <i class="fa-solid fa-microphone" id="fab-mic-icon"></i>
+    </button>
+  </div>
+
+  <!-- MOBILE BOTTOM NAV -->
+  <nav class="bottom-nav" id="bottom-nav">
+    <button class="bottom-nav-btn active" data-panel="weather"><i class="fa-solid fa-cloud-sun"></i><span>Weather</span></button>
+    <button class="bottom-nav-btn" data-panel="map"><i class="fa-solid fa-map"></i><span>Map</span></button>
+    <button class="bottom-nav-btn voice-nav-btn" id="voice-nav-btn"><i class="fa-solid fa-microphone"></i><span>Voice</span></button>
+    <button class="bottom-nav-btn" data-panel="devices"><i class="fa-solid fa-plug"></i><span>Devices</span></button>
+    <button class="bottom-nav-btn" data-panel="more"><i class="fa-solid fa-music"></i><span>More</span></button>
+  </nav>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin></script>
+  <script src="https://cdn.jsdelivr.net/npm/i18next@23.7.6/i18next.min.js" crossorigin></script>
+  <script src="js/context.js"></script>
+  <script src="js/translations.js"></script>
+  <script src="js/themeEngine.js"></script>
+  <script src="js/languageEngine.js"></script>
+  <script src="js/weatherEngine.js"></script>
+  <script src="js/aiAdviceEngine.js"></script>
+  <script src="js/deviceEngine.js"></script>
+  <script src="js/playlistEngine.js"></script>
+  <script src="js/mapEngine.js"></script>
+  <script src="js/voiceEngine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
