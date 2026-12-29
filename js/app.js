@@ -22,7 +22,14 @@ window.openSettings = function() {
   var modal = document.getElementById('settings-modal');
   if (modal) modal.classList.remove('hidden');
   var inp = document.getElementById('api-key-input');
-  if (inp) inp.value = (window.AppState && AppState.apiKey) ? AppState.apiKey : '';
+  if (inp) inp.value = (window.AppState && AppState.apiKey) ? AppState.apiKey : (localStorage.getItem('ws_api_key') || '');
+  var unit = (window.AppState && AppState.unit) ? AppState.unit : (localStorage.getItem('ws_unit') || 'metric');
+  var btnC = document.getElementById('unit-c');
+  var btnF = document.getElementById('unit-f');
+  if (btnC && btnF) {
+    btnC.classList.toggle('active', unit !== 'imperial');
+    btnF.classList.toggle('active', unit === 'imperial');
+  }
 };
 
 // ===== SAFE INIT WRAPPER =====
@@ -46,10 +53,10 @@ function updateVoiceHints(lang) {
       '<i class="fa-solid fa-location-dot"></i> "என் இடம்"'
     ],
     hi: [
-      '<i class="fa-solid fa-cloud-sun"></i> "मसम Mumbai"',
+      '<i class="fa-solid fa-cloud-sun"></i> "मौसम Mumbai"',
       '<i class="fa-solid fa-globe"></i> "switch to English"',
       '<i class="fa-solid fa-power-off"></i> "turn on / off AC"',
-      '<i class="fa-solid fa-location-dot"></i> "मर सथन"'
+      '<i class="fa-solid fa-location-dot"></i> "मेरा स्थान"'
     ],
     en: [
       '<i class="fa-solid fa-cloud-sun"></i> "weather in [city]"',
@@ -187,6 +194,9 @@ function activatePanel(panelName) {
       if (panelName === 'more') {
         var playlistCard = document.getElementById('playlist-card');
         if (playlistCard) setTimeout(function() { playlistCard.scrollIntoView({behavior:'smooth'}); }, 100);
+      }
+      if (panelName === 'map' && window.MapEngine && typeof MapEngine.refresh === 'function') {
+        setTimeout(function() { MapEngine.refresh(); }, 80);
       }
     }
   }

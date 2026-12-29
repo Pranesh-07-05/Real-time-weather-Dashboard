@@ -2,7 +2,10 @@
 window.AIAdviceEngine = (function() {
   function generateAdvice(weather, aqi) {
     const advice = [];
-    const { temp, humidity, conditionId, wind } = weather;
+    const { humidity, conditionId, wind } = weather;
+    const temp = (window.AppState && AppState.unit === 'imperial')
+      ? Math.round((weather.temp - 32) * 5 / 9)
+      : weather.temp;
 
     // Temperature rules
     if (temp > 40) {

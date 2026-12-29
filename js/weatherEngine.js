@@ -2,8 +2,10 @@
 window.WeatherEngine = (function() {
   const BASE_URL = 'https://api.openweathermap.org/data/2.5';
 
-  function unitLabel() { return AppState.unit === 'metric' ? 'C' : 'F'; }
+  function unitLabel() { return AppState.unit === 'metric' ? '°C' : '°F'; }
   function speedLabel() { return AppState.unit === 'metric' ? 'km/h' : 'mph'; }
+  function cToF(c) { return Math.round(c * 9 / 5 + 32); }
+  function kmhToMph(k) { return Math.round(k * 0.621371); }
 
   async function fetchWeather(city) {
     const key = AppState.apiKey;
@@ -254,23 +256,30 @@ window.WeatherEngine = (function() {
 
   function loadDemo() {
     const w = DEMO_WEATHER;
-    const u = unitLabel();
+    const isImp = AppState.unit === 'imperial';
     const mockWeather = {
       city: w.city, country: w.country,
-      temp: w.temp + (AppState.unit === 'imperial' ? 32 : 0),
-      feelsLike: w.feelsLike + (AppState.unit === 'imperial' ? 32 : 0),
-      humidity: w.humidity, wind: w.wind, windDir: w.windDir,
+      temp: isImp ? cToF(w.temp) : w.temp,
+      feelsLike: isImp ? cToF(w.feelsLike) : w.feelsLike,
+      humidity: w.humidity,
+      wind: isImp ? kmhToMph(w.wind) : w.wind,
+      windDir: w.windDir,
       visibility: w.visibility, pressure: w.pressure,
       condition: w.condition, conditionId: w.conditionId,
       isNight: false, sunrise: w.sunrise, sunset: w.sunset,
       lat: w.lat, lon: w.lon
     };
+    const mockForecast = DEMO_FORECAST.map(d => ({
+      ...d,
+      hi: isImp ? cToF(d.hi) : d.hi,
+      lo: isImp ? cToF(d.lo) : d.lo
+    }));
     AppState.setWeather(mockWeather);
     AppState.location = { lat: w.lat, lon: w.lon, city: w.city, country: w.country };
     renderWeatherCard(mockWeather);
-    AppState.setForecast(DEMO_FORECAST);
-    renderForecastStrip(DEMO_FORECAST);
-    renderForecastChart(DEMO_FORECAST);
+    AppState.setForecast(mockForecast);
+    renderForecastStrip(mockForecast);
+    renderForecastChart(mockForecast);
     AppState.setAqi(DEMO_AQI);
     renderAqi(DEMO_AQI);
     showToast('Demo data loaded!', 'success');

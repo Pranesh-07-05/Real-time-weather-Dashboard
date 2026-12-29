@@ -122,7 +122,8 @@
   var btnText  = document.querySelector('.btn-text');
   var btnArrow = document.querySelector('.btn-arrow');
 
-  // Demo accounts
+  // Demo-only client-side accounts for UI preview.
+  // NOT real authentication — replace with a backend auth service before production use.
   var USERS = {
     'admin@weathersphere.com': { password: 'admin123', name: 'Admin' },
     'user@weathersphere.com':  { password: 'user1234', name: 'User' },

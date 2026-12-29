@@ -20,10 +20,9 @@ window.MapEngine = (function() {
       zoomControl: true
     });
 
-    // Dark CARTO tile layer
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      attribution: 'Map: CARTO | Weather: OpenWeatherMap',
-      subdomains: 'abcd',
+    // Free OpenStreetMap tile layer (no API key required)
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors | Weather: OpenWeatherMap',
       maxZoom: 19
     }).addTo(map);
 
@@ -97,6 +96,7 @@ window.MapEngine = (function() {
   function showMapPopup(weather) {
     if (!map) return;
     var emoji = (window.ThemeEngine) ? ThemeEngine.getEmoji(weather.conditionId, weather.isNight) : '';
+    var speedUnit = (window.AppState && AppState.unit === 'imperial') ? 'mph' : 'km/h';
     L.popup({ closeButton: true, className: 'ws-map-popup' })
       .setLatLng([weather.lat, weather.lon])
       .setContent(
@@ -105,7 +105,7 @@ window.MapEngine = (function() {
         '<div style="font-size:1.8rem;margin:4px 0;">' + emoji + '</div>' +
         '<div style="font-size:1.6rem;font-weight:800;">' + weather.temp + '&deg;</div>' +
         '<div style="font-size:0.8rem;opacity:0.7;text-transform:capitalize;">' + weather.condition + '</div>' +
-        '<div style="font-size:0.75rem;margin-top:6px;opacity:0.6;">&#128167; ' + weather.humidity + '% &nbsp; &#127788; ' + weather.wind + ' km/h</div>' +
+        '<div style="font-size:0.75rem;margin-top:6px;opacity:0.6;">&#128167; ' + weather.humidity + '% &nbsp; &#127788; ' + weather.wind + ' ' + speedUnit + '</div>' +
         '</div>'
       )
       .openOn(map);
@@ -135,7 +135,9 @@ window.MapEngine = (function() {
     windArrows = [];
   }
 
-  function setView(lat, lon, zoom) { if (map) map.setView([lat, lon], zoom || 10, {animate:true}); } return { init: init, setView: setView };
+  function setView(lat, lon, zoom) { if (map) map.setView([lat, lon], zoom || 10, {animate:true}); }
+  function refresh() { if (map) map.invalidateSize(); }
+  return { init: init, setView: setView, refresh: refresh };
 })();
 console.log('[WeatherSphere] MapEngine loaded');
 
